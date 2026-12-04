@@ -38,8 +38,8 @@ uuid = { version = "1", features = ["v4"] }
 [dev-dependencies]
 arrowcol-catalog = { path = "../../crates/arrowcol-catalog" }
 arrowcol-flight = { path = "../../crates/arrowcol-flight" }
-arrow = { version = "58.4", default-features = false, features = ["ipc"] }
-arrow-flight = "58.4"
+arrow = { version = "59.3", default-features = false, features = ["ipc"] }
+arrow-flight = "59.3"
 futures = "0.3"
 tokio-stream = "0.1"
 tonic = "0.14"
