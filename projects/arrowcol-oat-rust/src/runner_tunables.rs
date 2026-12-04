@@ -1034,7 +1034,7 @@ fn local_dataflow_overlay(config: &OatConfig, state_dir: &Path, overlay: &mut Va
     collector["command"] = json!([concat!(
         "export ARROWCOL_INSTANCE_KEY=\"oat-$(hostname)\"; ",
         "export ARROWCOL_ADVERTISED_FLIGHT_ENDPOINT=\"$(hostname -i):32010\"; ",
-        "export ARROWCOL_QUIVER_PATH=\"/oat-quiver/$(hostname)\"; ",
+        "export ARROWCOL_WAL_PATH=\"/oat-quiver/$(hostname)\"; ",
         "exec /usr/bin/tini -- /usr/local/bin/arrowcol-dataflow-rust --num-cores \"${LOADTEST_CPUS:-2}\" --config /etc/oat/dataflow.yaml"
     )]);
     let mut volumes = vec![json!({"type":"bind", "source":state_dir.join("dataflow.yaml"),

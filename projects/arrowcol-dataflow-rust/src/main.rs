@@ -3,6 +3,8 @@ use std::rc::Rc;
 
 use arrowcol_dataflow_components as _;
 
+mod wal_readback;
+
 #[cfg(feature = "allocator-mimalloc")]
 #[global_allocator]
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -71,6 +73,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         move |spec| {
             let drain_timeout = dfe_host::shutdown_drain_timeout_seconds(spec)?;
             arrowcol_dataflow_components::observe_validated_topology(spec, drain_timeout.get())?;
+            wal_readback::write_startup_readback(spec)?;
             observer_started.set(true);
             Ok(())
         },
