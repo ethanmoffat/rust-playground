@@ -669,8 +669,8 @@ dependencies = [
  "arrowcol-dataflow-components",
  "arrowcol-tunables",
  "delta_kernel",
+ "dfe-host",
  "mimalloc",
- "otel-arrow-dfe",
  "otel-arrow-dfe-telemetry",
  "rustix",
  "serde_json",
@@ -772,6 +772,7 @@ dependencies = [
  "chrono",
  "clap",
  "collector-chain",
+ "dfe-host",
  "fs2",
  "futures-util",
  "nix 0.31.3",
@@ -3050,6 +3051,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "dfe-host"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "otel-arrow-dfe-admin",
+ "otel-arrow-dfe-config",
+ "otel-arrow-dfe-contrib-extensions",
+ "otel-arrow-dfe-contrib-nodes",
+ "otel-arrow-dfe-controller",
+ "otel-arrow-dfe-core-nodes",
+ "otel-arrow-dfe-otap",
+ "otel-arrow-dfe-telemetry",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+]
+
+[[package]]
 name = "diff"
 version = "0.1.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5272,21 +5293,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "otel-arrow-dfe"
-version = "0.66.0"
-dependencies = [
- "clap",
- "otel-arrow-dfe-config",
- "otel-arrow-dfe-contrib-extensions",
- "otel-arrow-dfe-contrib-nodes",
- "otel-arrow-dfe-controller",
- "otel-arrow-dfe-core-nodes",
- "otel-arrow-dfe-engine",
- "otel-arrow-dfe-otap",
- "otel-arrow-dfe-telemetry",
-]
-
-[[package]]
 name = "otel-arrow-dfe-admin"
 version = "0.66.0"
 dependencies = [
@@ -5794,7 +5800,7 @@ dependencies = [
 name = "otelcol-rust"
 version = "0.1.0"
 dependencies = [
- "otel-arrow-dfe",
+ "dfe-host",
  "otel-deltalake-exporter",
 ]
 

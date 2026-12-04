@@ -54,5 +54,8 @@ uuid = { version = "1", features = ["v4"] }
 nix = { version = "0.31.3", default-features = false, features = ["signal"], optional = true }
 rustix = { version = "1", features = ["process"] }
 
+[dev-dependencies]
+dfe-host = { path = "../../crates/dfe-host" }
+
 [lints]
 workspace = true
