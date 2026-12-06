@@ -3,6 +3,8 @@
 //! The controller runs without its own signal handler. A controller extension
 //! hands this host the control plane, and the first termination signal calls
 //! `shutdown_all` with the configured budget; a second one exits immediately.
+//! If the shutdown request cannot be delivered, the process exits instead of
+//! waiting for another signal.
 
 use std::error::Error;
 use std::fmt;
@@ -152,13 +154,28 @@ pub(crate) fn install_signal_drain(
     Ok(())
 }
 
-fn force_exit(signal: &'static str) {
-    raw_error!(
-        "shutdown.force_exit",
-        signal = signal,
-        message = "Second termination signal received, forcing immediate exit"
-    );
+fn force_exit(reason: ForcedExit) {
+    match reason {
+        ForcedExit::SecondSignal(signal) => raw_error!(
+            "shutdown.force_exit",
+            signal = signal,
+            message = "Second termination signal received, forcing immediate exit"
+        ),
+        ForcedExit::DispatchFailed => raw_error!(
+            "shutdown.dispatch_failed_exit",
+            message = "Shutdown could not be requested after retries, exiting instead of waiting for another signal"
+        ),
+    }
     std::process::exit(1);
+}
+
+/// Why the host ends the process without a graceful drain.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ForcedExit {
+    /// A second termination signal arrived.
+    SecondSignal(&'static str),
+    /// Every attempt to request shutdown through the control plane failed.
+    DispatchFailed,
 }
 
 /// A stream of OS termination signals, named for the log.
@@ -168,13 +185,15 @@ pub(crate) trait TerminationSource {
 
 /// Drains every pipeline on the first termination signal and calls `force_exit` on the second.
 ///
+/// If every attempt to request shutdown fails, `force_exit` is called right away,
+/// because no drain will start and waiting would leave the collector running.
 /// Returns early once `cancel` fires, which the controller does after the drain completes.
 pub(crate) async fn drain_on_termination<S, F>(
     mut signals: S,
     cancel: CancellationToken,
     timeout_secs: u64,
     shutdown_all: F,
-    force_exit: impl FnOnce(&'static str),
+    force_exit: impl FnOnce(ForcedExit),
 ) where
     S: TerminationSource,
     F: Fn(u64) -> Result<(), ControlPlaneError>,
@@ -218,13 +237,15 @@ pub(crate) async fn drain_on_termination<S, F>(
             error = ?error,
             message = "Failed to request shutdown via control plane after retries"
         );
+        force_exit(ForcedExit::DispatchFailed);
+        return;
     }
 
     let signal = tokio::select! {
         () = cancel.cancelled() => return,
         signal = signals.recv() => signal,
     };
-    force_exit(signal);
+    force_exit(ForcedExit::SecondSignal(signal));
 }
 
 /// The termination signals the engine's own controller handles on each platform.
@@ -401,11 +422,43 @@ mod tests {
                     Ok(())
                 }
             },
-            move |signal| *exited.borrow_mut() = Some(signal),
+            move |reason| *exited.borrow_mut() = Some(reason),
         )
         .await;
         assert_eq!(*calls.borrow(), [240, 240]);
-        assert_eq!(*forced.borrow(), Some("SIGINT"));
+        assert_eq!(*forced.borrow(), Some(ForcedExit::SecondSignal("SIGINT")));
+    }
+
+    // Scenario: a termination signal arrives and every shutdown request fails, with no second signal coming.
+    // Guarantees: the host exits after the last failed attempt instead of waiting for another signal.
+    #[tokio::test(start_paused = true)]
+    async fn failed_dispatch_exits_without_waiting_for_a_second_signal() {
+        let (send, receive) = tokio::sync::mpsc::unbounded_channel();
+        let calls = Rc::new(RefCell::new(0_u32));
+        let forced = Rc::new(RefCell::new(None));
+        let recorded = Rc::clone(&calls);
+        let exited = Rc::clone(&forced);
+        assert!(send.send("SIGTERM").is_ok());
+        let drained = tokio::time::timeout(
+            Duration::from_secs(60),
+            drain_on_termination(
+                ChannelSignals(receive),
+                CancellationToken::new(),
+                240,
+                move |_| {
+                    *recorded.borrow_mut() += 1;
+                    Err(ControlPlaneError::Internal {
+                        message: "control channel full".to_owned(),
+                    })
+                },
+                move |reason| *exited.borrow_mut() = Some(reason),
+            ),
+        )
+        .await;
+        drop(send);
+        assert!(drained.is_ok(), "the host waited for another signal");
+        assert_eq!(*calls.borrow(), DISPATCH_ATTEMPTS);
+        assert_eq!(*forced.borrow(), Some(ForcedExit::DispatchFailed));
     }
 
     // Scenario: the controller stops before any signal arrives.
