@@ -14,6 +14,8 @@ otlp = ["otel-arrow-dfe-core-nodes/otlp"]
 durable-buffer = ["otel-arrow-dfe-core-nodes/durable-buffer"]
 parquet = ["otel-arrow-dfe-core-nodes/parquet"]
 crypto-ring = ["otel-arrow-dfe-otap/crypto-ring", "otel-arrow-dfe-contrib-extensions/crypto-ring"]
+# Marker only: reports mimalloc in system information for binaries that install it.
+mimalloc = []
 
 [dependencies]
 clap.workspace = true

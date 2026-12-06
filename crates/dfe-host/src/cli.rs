@@ -5,8 +5,13 @@ use otel_arrow_dfe_config::policy::{CoreAllocation, CoreRange};
 use otel_arrow_dfe_controller::startup;
 use otel_arrow_dfe_otap::OTAP_PIPELINE_FACTORY;
 
-/// The host links no allocator of its own; a collector that installs one still reports this name.
-pub(crate) const MEMORY_ALLOCATOR: &str = "system";
+/// The allocator the embedding binary installs, as reported in system information.
+/// A binary that installs mimalloc enables this crate's `mimalloc` feature.
+pub(crate) const MEMORY_ALLOCATOR: &str = if cfg!(feature = "mimalloc") {
+    "mimalloc"
+} else {
+    "system"
+};
 
 #[derive(Parser, Debug)]
 #[command(

@@ -45,4 +45,4 @@ Note that the injected extension appears under `engine.controller.extensions` in
 
 ## Features
 
-`otlp`, `otap`, `parquet` and `durable-buffer` enable the matching core nodes; `crypto-ring` selects the rustls provider. The host links no allocator, so system information reports `system`.
+`otlp`, `otap`, `parquet` and `durable-buffer` enable the matching core nodes; `crypto-ring` selects the rustls provider. The host links no allocator. A binary that installs mimalloc enables `mimalloc` so system information reports it; otherwise it reports `system`.
